@@ -77,6 +77,10 @@ Key behaviour:
   `APPLy` for this reason.
 - `arb_load!` needs at least 8 samples in -1…1 (or `normalize=true`), sent as
   little-endian Float32 in a binary block.
+- Loading an arb makes the instrument reset the amplitude to 0.1 Vpp, so
+  `arb_load!` restores the previous amplitude and offset (`keep_levels=true`).
+  For an arb, amplitude means the peak-to-peak of the samples as played, so an
+  asymmetric waveform has unequal high/low levels around the offset (e.g. +0.6/-0.4 V at 1 Vpp).
 - A query with no reply throws `InstrumentTimeout` and **closes the socket**,
   so a late reply can't be read as the answer to the next query. Then call `reconnect!(fg)`.
 - Anything not wrapped can be sent raw: `write(fg, "SOUR1:AM:STAT ON")`,
@@ -130,6 +134,7 @@ src/sweep.jl           frequency sweep
 src/arb.jl             arbitrary waveform upload and memory
 test/mockserver.jl     fake 33522A on localhost
 test/runtests.jl       tests (mock always; real hardware optional)
+examples/              one script per hardware task (01_identify … 07_check_levels), common.jl helpers
 ```
 
 ## Adding a feature
@@ -149,6 +154,11 @@ test/runtests.jl       tests (mock always; real hardware optional)
    checking it against the real instrument (see quirks).
 
 ## Testing
+
+Example scripts take `AGILENT33522A_HOST`/`AGILENT33522A_PORT`, so they can be
+run against the mock server too. `01_identify.jl` and `07_check_levels.jl` are
+read-only and safe to run on the instrument at any time. The others change
+outputs: ask the user first. Keep the examples working when the API changes.
 
 ```bash
 cd Agilent33522A && julia --project=. -e 'using Pkg; Pkg.test()'

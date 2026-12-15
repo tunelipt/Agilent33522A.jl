@@ -52,6 +52,27 @@ FuncGen("192.168.0.230") do fg
 end
 ```
 
+## Examples
+
+The [examples/](examples) folder has one script for each task tried on the
+instrument. Run them from the package folder:
+
+```bash
+julia --project=. examples/01_identify.jl
+```
+
+| Script | What it does | Changes outputs? |
+|---|---|---|
+| `01_identify.jl` | Identify the instrument and print both channels' state | no (read-only) |
+| `02_sine.jl` | Channel 1: 1 kHz sine, 1 Vpp, output on | yes |
+| `03_arb_upload.jl` | Channel 2: upload a damped sine, 1 MSa/s, 1 Vpp, output on | yes |
+| `04_sweep.jl` | Channel 1: log sweep 100 Hz → 10 kHz in 1 s, output on | yes |
+| `05_high_impedance.jl` | Both channels: high-impedance load, 1 Vpp | settings only |
+| `06_outputs_off.jl` | Stop sweeps/bursts and turn both outputs off | yes (off) |
+| `07_check_levels.jl` | Check amplitude agrees with high/low levels (troubleshooting) | no (read-only) |
+
+They use `192.168.0.230:5025` unless `AGILENT33522A_HOST` / `AGILENT33522A_PORT` are set.
+
 ## Functions
 
 | Area | Functions |
@@ -70,6 +91,9 @@ Every function has a docstring: try `?arb_load!` in the REPL.
 
 Anything not covered can be sent as raw SCPI, e.g.
 `write(fg, "SOUR1:AM:STAT ON")` or `query(fg, "SOUR1:AM:DEPT?")`.
+
+`arb_load!` keeps the channel's amplitude and offset (the instrument would
+otherwise reset the amplitude to 0.1 Vpp); pass `keep_levels=false` to skip that.
 
 ## Errors and timeouts
 

@@ -130,6 +130,26 @@ end
         @test_throws ArgumentError arb_load!(fg, 1, data; name="1bad")
         @test_throws ArgumentError arb_load!(fg, 1, [data; NaN])
 
+        # keep_levels: amplitude and offset are read before and restored after
+        m.state["SOUR1:VOLT?"] = "+7.5000000000000E-01"
+        m.state["SOUR1:VOLT:OFFS?"] = "+1.0000000000000E-01"
+        n = length(m.log)
+        arb_load!(fg, 1, data; name="KEEP")
+        new = m.log[n+1:end]
+        iq = findfirst(==("SOUR1:VOLT?"), new)
+        iclr = findfirst(==("SOUR1:DATA:VOL:CLE"), new)
+        isel = findfirst(==("SOUR1:FUNC ARB"), new)
+        iamp = findfirst(==("SOUR1:VOLT 0.75"), new)
+        ioff = findfirst(==("SOUR1:VOLT:OFFS 0.1"), new)
+        @test all(!isnothing, (iq, iclr, isel, iamp, ioff))
+        @test iq < iclr < isel < iamp < ioff
+        @test new[end] == "SYST:ERR?"
+
+        n = length(m.log)
+        arb_load!(fg, 1, data; name="NOKEEP", keep_levels=false)
+        new = m.log[n+1:end]
+        @test !any(c -> startswith(c, "SOUR1:VOLT"), new)
+
         m.state["SOUR1:DATA:VOL:CAT?"] = "\"SINE100\",\"OTHER\""
         @test arb_catalog(fg, 1) == ["SINE100", "OTHER"]
         m.state["SOUR1:DATA:VOL:CAT?"] = "\"\""

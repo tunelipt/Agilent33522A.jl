@@ -19,6 +19,10 @@ Upload the samples in `data` as an arbitrary waveform on channel `ch`.
 - `clear=true` first clears the channel's volatile waveform memory, so repeated
   uploads don't run out of space.
 - `select=true` selects the new waveform and switches the channel to `:ARB`.
+- `keep_levels=true` reads the channel's amplitude and offset before the upload
+  and sets them again afterwards. Without it, the instrument resets the amplitude
+  to its default (0.1 Vpp) when the waveform is loaded. For an arbitrary waveform,
+  the amplitude is the peak-to-peak of the samples as played.
 
 The data is sent as a binary block of Float32 values. Throws an
 [`InstrumentError`](@ref) if the instrument rejects it.
@@ -31,7 +35,7 @@ output!(fg, 1, true)
 """
 function arb_load!(fg::FuncGen, ch::Integer, data::AbstractVector{<:Real};
                    name::AbstractString="JLARB", srate=nothing, normalize::Bool=false,
-                   clear::Bool=true, select::Bool=true,
+                   clear::Bool=true, select::Bool=true, keep_levels::Bool=true,
                    timeout::Real=max(fg.timeout, 30.0))
     src = _src(ch)
     _check_arbname(name)
@@ -49,6 +53,11 @@ function arb_load!(fg::FuncGen, ch::Integer, data::AbstractVector{<:Real};
         m <= 1 || throw(ArgumentError("samples must lie in -1…1 (max |x| = $m); scale them or pass normalize=true"))
     end
 
+    if keep_levels
+        amp = query_float(fg, string(src, "VOLT?"))
+        off = query_float(fg, string(src, "VOLT:OFFS?"))
+    end
+
     clear && write(fg, string(src, "DATA:VOL:CLE"))
     write(fg, "FORM:BORD SWAP")   # little-endian binary data
     bytes = reinterpret(UInt8, htol.(x))
@@ -62,6 +71,10 @@ function arb_load!(fg::FuncGen, ch::Integer, data::AbstractVector{<:Real};
         arb_select!(fg, ch, name)
     end
     srate === nothing || arb_srate!(fg, ch, srate)
+    if keep_levels
+        write(fg, string(src, "VOLT ", _num(amp)))
+        write(fg, string(src, "VOLT:OFFS ", _num(off)))
+    end
     check_errors(fg)
     return nothing
 end
