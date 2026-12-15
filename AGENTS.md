@@ -93,6 +93,32 @@ Key behaviour:
 - `DATA:VOL:CLE` reloads the built-in `EXP_RISE`, so `arb_catalog` always lists it.
 - Queries return `+1.000000000000000E+03`-style numbers, booleans as `1`/`0`,
   and catalogs as quoted comma lists.
+- Uploaded arbitrary waveforms live in volatile memory and are **lost at power-off**.
+  Upload them again after a power cycle.
+
+### Troubleshooting: the instrument can get stuck
+
+The instrument once got into a state where it accepted commands, reported the
+new values and listed no errors, but didn't apply them to the outputs.
+Symptoms seen:
+
+- `amplitude(fg, ch)` disagreed with `highlevel`/`lowlevel`. For example,
+  amplitude read 1 Vpp while the levels stayed at ±1 V, and the scope showed 2 Vpp.
+  Setting the levels directly did take effect.
+- An output that reported on (`output(fg, 2) == true`) put out no signal at all,
+  even as a plain sine.
+
+A **power cycle** fixed both problems. To check for this state, set an amplitude
+and confirm that `highlevel - lowlevel` matches it (for a symmetric waveform such
+as a sine). If it doesn't, or a scope disagrees with the readings, ask the user
+to switch the generator off and on.
+After that, re-read the state: power-on settings are defaults (outputs off,
+0.1 Vpp, 50 Ω load) unless the user changes them on the front panel, and uploaded arbs are gone.
+
+- The load setting only rescales the numbers: the real output impedance is
+  always 50 Ω. With a 50 Ω load setting, a high-impedance (1 MΩ) scope input
+  shows **twice** the programmed amplitude. Use `load!(fg, ch, Inf)` when
+  measuring with a 1 MΩ input.
 
 ## Code layout
 
